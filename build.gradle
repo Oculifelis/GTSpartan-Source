@@ -1,86 +1,117 @@
 plugins {
-    id 'eclipse'
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
     id 'idea'
-    id 'net.minecraftforge.gradle' version '6.0.54'
 }
-group = 'dev.oculifelis.gtspartan'
-version = "${mod_version}+1.20.1-forge"
-base.archivesName = 'gt_spartan'
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+version = "${mod_version}+${minecraft_version}-neoforge"
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    mavenCentral()
+}
+
+// GregTech, LDLib, Configuration and Spartan Weaponry Unofficial are compiled against their release jars in libs/
+// (not committed). Nothing from them ends up in the built jar. At runtime the mods come from the client run
+// directory's mods/ folder (tools/set_mods.sh).
+def libJar = { String name ->
+    def f = file("libs/${name}")
+    if (!f.exists()) throw new GradleException("libs/${name} is missing: see tools/set_mods.sh")
+    return f
+}
+def compileLibs = [gtceu_jar, ldlib_jar, configuration_jar, spartan_jar]
 
 sourceSets {
+    // Dev-only GameTests: a second mod, gt_spartan_test, never part of the jar.
     gametest {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
     }
-}
-configurations {
-    gametestImplementation.extendsFrom implementation
-    gametestRuntimeOnly.extendsFrom runtimeOnly
-}
-minecraft {
-    mappings channel: 'official', version: '1.20.1'
-    copyIdeResources = true
-    runs {
-        configureEach {
-            property 'forge.logging.console.level', 'info'
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-            jvmArgs '-Xmx4G', '-XX:ActiveProcessorCount=4', '-Djava.awt.headless=true'
-            args '-mixin.config=gt_spartan.mixins.json'
-            mods { gt_spartan { source sourceSets.main } }
-        }
-        client {
-            workingDirectory project.file('run-client-check')
-            // dev-only client checks (ClientChecks) from the gametest source set; never in the release jar
-            mods { gt_spartan_test { source sourceSets.gametest } }
-        }
-        gameTestServer {
-            workingDirectory project.file('run-gametest')
-            property 'forge.enabledGameTestNamespaces', 'gt_spartan_test'
-            mods { gt_spartan_test { source sourceSets.gametest } }
-        }
+    // Dev-only client check: makes a world, checks every weapon's model, textures and names, runs the GameTests.
+    smoke {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
     }
 }
-repositories {
-    flatDir { dirs 'libs', 'libs/extra' }
-}
-// Windows upper-cases environment names, so ORG_GRADLE_PROJECT_withKubeJS can't reach Gradle; scripts set these instead.
-ext.withKubeJS = project.hasProperty('withKubeJS') || System.getenv('GTS_WITH_KUBEJS') != null
-ext.withExtra = project.hasProperty('extra') || System.getenv('GTS_EXTRA') != null
+
 dependencies {
-    minecraft 'net.minecraftforge:forge:1.20.1-47.4.28'
-    implementation fg.deobf('local:SpartanWeaponry:1.20.1-forge-3.2.1-all')
-    implementation fg.deobf('local:gtceu:1.20.1-7.5.3')
-    implementation fg.deobf('local:ldlib-forge:1.20.1-1.0.52')
-    implementation fg.deobf('local:configuration-forge:1.20.1-3.1.0')
-    // Runtime-only test mods in the gitignored libs/extra (copied from local instances, nested jars that touch
-    // Minecraft extracted so they can be deobfed). -Pextra loads all of them, -PwithKubeJS only KubeJS and its deps.
-    fileTree('libs/extra').matching { include '*.jar' }.files.sort { it.name }.each { f ->
-        def base = f.name - '.jar'
-        def kjs = base ==~ /(kubejs|rhino|architectury)-.*/
-        if (!withExtra && !(kjs && withKubeJS)) return
-        def m = base =~ /^(.+?)-(\d.*)$/
-        if (m.matches()) runtimeOnly fg.deobf("local:${m.group(1)}:${m.group(2)}")
-    }
+    compileLibs.each { compileOnly files(libJar(it)) }
+    compileLibs.each { gametestCompileOnly files(libJar(it)) }
+    compileLibs.each { smokeCompileOnly files(libJar(it)) }
 }
-// -PwithKubeJS: the GameTest run gets the check script that KubeJsTests verifies; without it the script is removed.
-tasks.matching { it.name in ['runGameTestServer', 'runClient'] }.configureEach {
-    doFirst {
-        def dir = project.file(it.name == 'runClient' ? 'run-client-check' : 'run-gametest')
-        if (withKubeJS) {
-            project.copy { from 'src/gametest/kubejs'; into new File(dir, 'kubejs') }
-        } else {
-            project.delete(new File(dir, 'kubejs/server_scripts/gtstest.js'))
+
+neoForge {
+    version = project.neo_version
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('run/client')
+            // the GameTests run on the client's integrated server (GTCEu 7.0.2 cannot start the dedicated dev server)
+            systemProperty 'neoforge.enableGameTest', 'true'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'gt_spartan_test'
+        }
+        configureEach {
+            logLevel = org.slf4j.event.Level.INFO
+            jvmArgument '-Xmx4G'
+            jvmArgument '-XX:ActiveProcessorCount=4'
+        }
+    }
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+        gt_spartan_test {
+            sourceSet(sourceSets.gametest)
+        }
+        gt_spartan_smoke {
+            sourceSet(sourceSets.smoke)
         }
     }
 }
-tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+neoForge.addModdingDependenciesTo(sourceSets.gametest)
+neoForge.addModdingDependenciesTo(sourceSets.smoke)
+
+neoForge.runs.client.loadedMods = [neoForge.mods.gt_spartan, neoForge.mods.gt_spartan_test, neoForge.mods.gt_spartan_smoke]
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
 tasks.named('jar', Jar).configure {
     from([file('LICENSE'), file('NOTICE.md')]) { into 'META-INF' }
     manifest {
-        attributes(['Implementation-Vendor': 'Oculifelis', 'Implementation-Version': project.version.toString(),
-                    'MixinConfigs': 'gt_spartan.mixins.json'])
+        attributes(['Implementation-Vendor': 'Oculifelis', 'Implementation-Version': project.version.toString()])
     }
-    finalizedBy 'reobfJar'
 }

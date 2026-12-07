@@ -1,7 +1,7 @@
 package dev.oculifelis.gtspartan;
 
-import com.oblivioussp.spartanweaponry.api.WeaponMaterial;
-import com.oblivioussp.spartanweaponry.util.WeaponArchetype;
+import org.xiyu.spartanweaponryunofficial.api.WeaponMaterial;
+import org.xiyu.spartanweaponryunofficial.util.WeaponArchetype;
 import dev.oculifelis.gtspartan.item.Weapons;
 import net.minecraft.world.item.Item;
 
@@ -48,7 +48,7 @@ public enum WeaponKind {
     }
 
     public final String id;
-    /** Spartan's item tag for this kind, spartanweaponry:{tag}. */
+    /** Spartan's item tag for this kind, spartan_weaponry_unofficial:weapons/{tag}. */
     public final String tag;
     public final Maker maker;
     /** Built-in crafting pattern and melee stats. config/gt_spartan/weapons.json can change them. */
@@ -76,4 +76,13 @@ public enum WeaponKind {
 
     /** The registered item path for a material; GregTech has its own scythe, so ours is the spartan_scythe. */
     public String path(String material) { return material + "_" + (this == SCYTHE ? "spartan_scythe" : id); }
+
+    /** Spartan's iron model for this kind: iron_longsword, throwing_knife_iron, longbow_iron_strengthened. */
+    public String sourceModel() {
+        return switch (this) {
+            case THROWING_KNIFE, TOMAHAWK, JAVELIN, BOOMERANG -> id + "_iron";
+            case LONGBOW, HEAVY_CROSSBOW -> id + "_iron_strengthened";
+            default -> "iron_" + id;
+        };
+    }
 }

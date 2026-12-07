@@ -1,11 +1,12 @@
 package dev.oculifelis.gtspartan.mixin;
 
-import com.gregtechceu.gtceu.api.data.chemical.material.Material;
+import com.gregtechceu.gtceu.api.material.material.Material;
 import com.gregtechceu.gtceu.api.item.IGTTool;
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.api.item.tool.IGTToolDefinition;
 import com.gregtechceu.gtceu.api.sound.SoundEntry;
 import dev.oculifelis.gtspartan.item.Weapons;
+import net.minecraft.world.item.Tier;
 import org.spongepowered.asm.mixin.Mixin;
 
 /**
@@ -21,6 +22,7 @@ public abstract class WeaponToolMixin implements IGTTool {
     @Override public Material getMaterial() { return gtSpartan$info().material(); }
     @Override public boolean isElectric() { return false; }
     @Override public int getElectricTier() { return 0; }
+    @Override public Tier getTier() { return gtSpartan$info().weapon(); }
     @Override public IGTToolDefinition getToolStats() { return gtSpartan$info().definition(); }
     @Override public SoundEntry getSound() { return null; }
     @Override public boolean playSoundOnBlockDestroy() { return false; }

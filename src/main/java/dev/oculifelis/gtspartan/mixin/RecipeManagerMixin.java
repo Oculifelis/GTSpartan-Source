@@ -14,15 +14,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Adds each weapon recipe only when no data pack or mod already has a recipe with that id, so a pack can replace one
- * whatever its load order. Runs before other recipe hooks (KubeJS reads the same map). The SRG name is for
- * production, "apply" for the dev run; there is no refmap.
+ * whatever its load order. Runs before other recipe hooks (KubeJS reads the same map).
  */
 @Mixin(value = RecipeManager.class, priority = 500)
 public abstract class RecipeManagerMixin {
-    @Inject(method = {
-            "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V",
-            "m_5787_(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V"},
-            at = @At("HEAD"), remap = false)
+    @Inject(method = "apply(Ljava/util/Map;Lnet/minecraft/server/packs/resources/ResourceManager;Lnet/minecraft/util/profiling/ProfilerFiller;)V",
+            at = @At("HEAD"))
     private void gtSpartan$addWeaponRecipes(Map<ResourceLocation, JsonElement> recipes, ResourceManager manager,
                                             ProfilerFiller profiler, CallbackInfo ci) {
         WeaponRecipes.addMissing(recipes);

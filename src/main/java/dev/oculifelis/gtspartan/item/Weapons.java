@@ -1,17 +1,17 @@
 package dev.oculifelis.gtspartan.item;
 
-import com.gregtechceu.gtceu.api.data.chemical.material.Material;
+import com.gregtechceu.gtceu.api.material.material.Material;
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.api.item.tool.IGTToolDefinition;
-import com.oblivioussp.spartanweaponry.api.WeaponMaterial;
-import com.oblivioussp.spartanweaponry.item.BoomerangItem;
-import com.oblivioussp.spartanweaponry.item.HeavyCrossbowItem;
-import com.oblivioussp.spartanweaponry.item.JavelinItem;
-import com.oblivioussp.spartanweaponry.item.LongbowItem;
-import com.oblivioussp.spartanweaponry.item.SwordBaseItem;
-import com.oblivioussp.spartanweaponry.item.ThrowingKnifeItem;
-import com.oblivioussp.spartanweaponry.item.TomahawkItem;
-import com.oblivioussp.spartanweaponry.util.WeaponArchetype;
+import org.xiyu.spartanweaponryunofficial.api.WeaponMaterial;
+import org.xiyu.spartanweaponryunofficial.item.BoomerangItem;
+import org.xiyu.spartanweaponryunofficial.item.HeavyCrossbowItem;
+import org.xiyu.spartanweaponryunofficial.item.JavelinItem;
+import org.xiyu.spartanweaponryunofficial.item.LongbowItem;
+import org.xiyu.spartanweaponryunofficial.item.SwordBaseItem;
+import org.xiyu.spartanweaponryunofficial.item.ThrowingKnifeItem;
+import org.xiyu.spartanweaponryunofficial.item.TomahawkItem;
+import org.xiyu.spartanweaponryunofficial.util.WeaponArchetype;
 import net.minecraft.world.item.Item;
 
 /**
@@ -21,17 +21,17 @@ import net.minecraft.world.item.Item;
 public final class Weapons {
     private Weapons() {}
 
-    public record ToolInfo(GTToolType type, Material material, IGTToolDefinition definition) {}
+    public record ToolInfo(GTToolType type, Material material, IGTToolDefinition definition, WeaponMaterial weapon) {}
 
     public interface WeaponTool { ToolInfo gtInfo(); }
 
-    private static String name(String kind) { return "item.spartanweaponry.custom_" + kind; }
+    private static String name(String kind) { return "item.spartan_weaponry_unofficial.custom_" + kind; }
 
     public static final class Sword extends SwordBaseItem implements WeaponTool {
         private final ToolInfo info;
-        public Sword(Item.Properties props, WeaponMaterial material, WeaponArchetype archetype, float damage, float speed,
-                     double reach, String kind, ToolInfo info) {
-            super(props, material, archetype, damage, speed, reach, name(kind));
+        public Sword(Item.Properties props, WeaponMaterial material, WeaponArchetype archetype, float damage, float multiplier,
+                     double speed, String kind, ToolInfo info) {
+            super(props, material, archetype, damage, multiplier, speed, name(kind));
             this.info = info;
         }
         @Override public ToolInfo gtInfo() { return info; }
